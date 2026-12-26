@@ -15,7 +15,7 @@
 #   2. 在Idle Station 版 get_title_html() 开头调用这个守卫
 #
 # 用法：./pack/scripts/patch-lobby.ps1 -SrcDir src [-Profile idle|splurt]
-#   idle（默认）：Idle Station 版大厅，额外调整展示图/背景，并支持 IDLE-DIAG
+#   idle（默认）：Idle Station 版大厅，额外移除侧栏展示图，并支持 IDLE-DIAG
 #   splurt：只修 zzplurt 覆盖，保留 SPLURT 自己的大厅外观
 
 [CmdletBinding()]
@@ -77,38 +77,26 @@ if ($sk -match 'idle_lobby_suppressed\(\)') {
   Write-Host "  [ok] skyrat 版: get_title_html() 开头已插入 idle_lobby_suppressed() 守卫"
 }
 
-# ---------- 2.5 外观：去掉侧栏展示图（PLEASE WAIT），背景改全黑 ----------
-# 实测：Idle Station 仓库里没有横幅尺寸的大厅展示图，只有 一个 32x32 的上游旧标志（32x32）。
-# TG_LOBBY_ART_CANDIDATES 的前两个候选（lobby_art.gif/png）不存在 → 回落到
-# modular_skyrat/.../loading_screen.gif，就是玩家看到的 "PLEASE WAIT"。
+# ---------- 2.5 外观：去掉侧栏展示图（PLEASE WAIT） ----------
+# 实测：Idle Station 仓库里 TG_LOBBY_ART_CANDIDATES 的前两个候选（lobby_art.gif/png）
+# 不存在 → 回落到 modular_skyrat/.../loading_screen.gif，就是玩家看到的 "PLEASE WAIT"。
 # 展示框 CSS 是 width:100% height:18vmin object-fit:cover，把 32x32 拉进去只会糊成一团，
-# 所以按用户要求：不放展示图，背景由纯黑 div 负责。
+# 所以按用户要求：不放展示图。主菜单背景改由源码 DEFAULT_TITLE_SCREEN_IMAGE 提供
+# （Idle Station 黑底居中 README logo），这里不再覆盖背景。
 if ($Profile -eq 'idle') {
 $skA = [IO.File]::ReadAllText($skyrat, [Text.Encoding]::UTF8)
 if ($skA -match 'class="tg_art"') {
   $patArt = '(?m)^\t\tvar/art_tag = tg_lobby_art_html\(\)\r?\n\t\tif\(art_tag\)\r?\n\t\t\tdat \+= \{"<div class="tg_art">\[art_tag\]</div>"\}'
   $mA = [regex]::Match($skA, $patArt)
   if (-not $mA.Success) { throw "patch-lobby: 找不到 tg_art 的输出块（上游改了？）请人工看一下 $skyrat" }
-  $replA = "`t`t// [pack-patch] Idle Station无横幅尺寸的大厅展示图（仅 32x32 logo），此处不再输出 tg_art，" +
+  $replA = "`t`t// [pack-patch] Idle Station无横幅尺寸的大厅展示图，此处不再输出 tg_art，" +
            "`n`t`t// 避免回落到 SPLURT 的 loading_screen.gif（玩家看到的 PLEASE WAIT）。"
   $skA = $skA.Remove($mA.Index, $mA.Length).Insert($mA.Index, $replA)
   [IO.File]::WriteAllText($skyrat, $skA, (New-Object Text.UTF8Encoding($false)))
   Write-Host "  [ok] Idle Station 版: 已移除侧栏展示图（tg_art）"
 } else { Write-Host "  [skip] Idle Station 版已无 tg_art 输出" }
-
-$skB = [IO.File]::ReadAllText($skyrat, [Text.Encoding]::UTF8)
-if ($skB -match 'class="bg"') {
-  $patBg = '(?m)^(\t)else\r?\n\t\tdat \+= \{"<img src="loading_screen\.gif" class="bg" alt="">"\}'
-  $mB = [regex]::Match($skB, $patBg)
-  if (-not $mB.Success) { throw "patch-lobby: 找不到主菜单背景 <img class=bg> 的输出（上游改了？）" }
-  $blackDiv = '<div style="position:fixed;left:0;top:0;width:100%;height:100%;background-color:#000"></div>'
-  $replB = $mB.Groups[1].Value + "else`n`t`tdat += {`"$blackDiv`"}"
-  $skB = $skB.Remove($mB.Index, $mB.Length).Insert($mB.Index, $replB)
-  [IO.File]::WriteAllText($skyrat, $skB, (New-Object Text.UTF8Encoding($false)))
-  Write-Host "  [ok] Idle Station 版: 主菜单背景改为纯黑（不再显示 SPLURT 那张图）"
-} else { Write-Host "  [skip] Idle Station 版背景已处理" }
 } else {
-  Write-Host "  [skip] SPLURT profile: 保留上游大厅外观，不做 Idle Station 版展示图/背景调整"
+  Write-Host "  [skip] SPLURT profile: 保留上游大厅外观，不做 Idle Station 版展示图调整"
 }
 
 # ---------- 3. 运行期自检日志（IDLE-DIAG，仅在 -Diagnostics 且 idle profile 时注入）----------
@@ -126,9 +114,8 @@ if ($sk3 -notmatch 'IDLE-DIAG html_start') {
   # 注意：DM 的字符串插值里不能嵌套双引号（"…[fexists("x")]…" 会把字符串截断），
   #       所以先算成布尔变量再插值 —— 代码库惯例也是用 {"..."} 规避这个问题。
   $diag = @(
-    ($tab2 + 'var/idlediag_wiki = fexists("modular_tianguan/modules/tg_lobby/icons/wiki.png")'),
     ($tab2 + 'var/idlediag_art = fexists("modular_skyrat/modules/title_screen/icons/loading_screen.gif")'),
-    ($tab2 + 'log_world("IDLE-DIAG html_start state=[SSticker.current_state] preamble_len=[length(dat)] wiki_fexists=[idlediag_wiki] art_fexists=[idlediag_art]")')
+    ($tab2 + 'log_world("IDLE-DIAG html_start state=[SSticker.current_state] preamble_len=[length(dat)] art_fexists=[idlediag_art]")')
   ) -join "`n"
   $sk3 = $sk3.Remove($m2.Index, $m2.Length).Insert($m2.Index, $m2.Value + "`n" + $diag)
   [IO.File]::WriteAllText($skyrat, $sk3, (New-Object Text.UTF8Encoding($false)))
