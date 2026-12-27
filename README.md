@@ -15,7 +15,7 @@
 
 原 13 上游已经停止 13 服务器并转向 **13.5 / DMStudio**。DMStudio 自带世界构建、本地世界、服主控制台、DMI/GAGS/DMM 工坊等工具，也提供一键开服与桌面客户端；继续为原 13 上游维护一套独立的 13 打包器已经没有意义。
 
-Idle Station 延续的是 **原版 BYOND 13** 线，仍然需要一个“下载、解压、双击启动”的便携开服包，因此本仓库被重新用于 Idle Station。
+Idle Station 是一个由社区独立维护、正在建立自身 lore 与规则的 /tg/station 分支，延续原版 BYOND 的 Space Station 13 线；它仍然需要一个“下载、解压、双击启动”的便携开服包，因此本仓库被重新用于 Idle Station。
 
 - 本包不是 13.5 / DMStudio 包。
 - 本包不使用 dmrun，也不依赖 DMStudio。
@@ -170,7 +170,7 @@ byond\bin\dm.exe -DCBT tgstation.dme
 官方翻译在持续更新，个别新增字符串可能还没翻译，属正常现象。
 
 **Q：为什么这个包不是 13.5 / DMStudio 包？**
-原 13 上游已经转向 13.5 和 DMStudio；本包服务的是仍走原版 BYOND 13 的 Idle Station。想用 13.5 请使用 DMStudio 工具链。
+原 13 上游已经转向 13.5 和 DMStudio；本包服务的是仍走原版 BYOND 的 Idle Station。想用 13.5 请使用 DMStudio 工具链。
 
 ---
 
